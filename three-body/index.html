@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Three-body orbits</title>
-<meta name="claude:search" content="An interactive 3D simulation of the three-body problem: three glowing spheres pull on each other with Newtonian gravity and trace orbital trails against a starfield. Pick famous solutions such as the figure-eight, butterfly, Lagrange triangle or Pythagorean problem, or a random 3D system, then drag to rotate, zoom, and change masses, speed and step size. Also called an n-body gravity simulator or orbital mechanics sandbox.">
+<meta name="claude:search" content="An interactive 3D simulation of the three-body problem and its bigger cousins: three to seven glowing spheres pull on each other with Newtonian gravity and trace orbital trails against a starfield. Pick famous solutions such as the figure-eight, butterfly or Pythagorean problem, a spinning ring, a sun with planets or a random 3D system, then change the number of bodies, each mass, the strength of gravity and the system's spin. Also called an n-body gravity simulator or orbital mechanics sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -16,11 +16,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .top{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap;padding:14px max(16px,2.4vw) 12px;border-bottom:1px solid var(--line)}
 h1{font:700 clamp(28px,3.4vw,40px)/1.05 Sora,Inter,sans-serif;margin:0}
 .top p{margin:0;color:var(--mut);font-size:15px;max-width:68ch}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0}
 .stage{position:relative;min-height:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-.hud{position:absolute;top:12px;left:max(16px,2vw);display:flex;gap:10px 24px;flex-wrap:wrap;pointer-events:none}
+.hud{position:absolute;top:12px;left:max(16px,2vw);right:16px;display:flex;gap:10px 24px;flex-wrap:wrap;pointer-events:none}
 .hud div{display:flex;flex-direction:column;line-height:1.25}
 .hud span{font-size:13px;color:var(--mut)}
 .hud b{font:600 19px Inter,sans-serif;font-variant-numeric:tabular-nums}
@@ -29,11 +29,15 @@ canvas:active{cursor:grabbing}
 .panel{overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:6px 18px 24px}
 h2{font:600 16px Sora,Inter,sans-serif;margin:18px 0 10px}
 button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;cursor:pointer}
-button:hover{border-color:#3a4478}
+button:hover:not(:disabled){border-color:#3a4478}
+button:disabled{opacity:0.38;cursor:not-allowed}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d0d04}
 button:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.count{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.count span{font-size:15px;width:4em;flex:none}
+#count{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#count button{font-weight:600;padding:8px 0}
 .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.presets button:last-child{grid-column:1/-1}
 .note{font-size:14px;color:var(--mut);margin:10px 0 0;line-height:1.5}
 .btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .ctl{display:grid;grid-template-columns:6.6em minmax(0,1fr) 4.4em;align-items:center;gap:10px;min-height:44px}
@@ -50,7 +54,7 @@ details b{color:var(--ink);font-weight:600}
 @media(max-width:860px){
  html,body{height:auto}
  main{grid-template-columns:minmax(0,1fr)}
- .stage{height:min(66vh,620px);min-height:380px}
+ .stage{height:min(66vh,620px);min-height:400px}
  .panel{border-left:0;border-top:1px solid var(--line)}
 }
 </style>
@@ -58,28 +62,35 @@ details b{color:var(--ink);font-weight:600}
 <body>
 <header class="top">
  <h1>Three-body orbits</h1>
- <p>Each sphere pulls on the other two with Newton's inverse-square law. There is no general formula for where they go, so the motion is computed step by step.</p>
+ <p>Each sphere pulls on every other with Newton's inverse-square law. From three bodies up there is no general formula for where they go, so the motion is computed step by step.</p>
 </header>
 <main>
  <section class="stage" id="stage">
-  <canvas id="cv" tabindex="0" role="img" aria-label="Three spheres orbiting each other under gravity, with fading trails"></canvas>
+  <canvas id="cv" tabindex="0" role="img" aria-label="Spheres orbiting each other under gravity, with fading trails"></canvas>
   <div class="hud">
    <div><span>Time</span><b id="hT">0.00</b></div>
    <div><span>Energy drift</span><b id="hE">0</b></div>
+   <div><span>Angular momentum</span><b id="hL">0</b></div>
    <div><span>Closest pair</span><b id="hR">0</b></div>
   </div>
-  <p class="hint">Drag to rotate · scroll or pinch to zoom · double-click to fit · Space pauses</p>
+  <p class="hint">Drag to rotate · scroll or pinch to zoom · double-click to fit · Space pauses · keys 3–7 set the body count</p>
  </section>
  <aside class="panel">
   <h2>Starting setup</h2>
+  <div class="count"><span id="countLbl">Bodies</span><div id="count" role="group" aria-labelledby="countLbl"></div></div>
   <div class="presets" id="presets"></div>
   <p class="note" id="note"></p>
   <div class="btns">
    <button id="play">Pause</button>
    <button id="reset">Reset</button>
    <button id="nudge" title="Give each body a small random kick">Nudge</button>
-   <button id="fit" title="Zoom to fit all three bodies">Fit</button>
+   <button id="fit" title="Zoom to fit every body">Fit</button>
   </div>
+
+  <h2>Gravity and spin</h2>
+  <div class="ctl"><label for="gv">Gravity G</label><input type="range" id="gv" min="-1" max="0.7" step="0.01" value="0"><output id="gvo"></output></div>
+  <div class="ctl"><label for="sn">Spin ω</label><input type="range" id="sn" min="-1.5" max="1.5" step="0.05" value="0"><output id="sno"></output></div>
+  <p class="note">Both act on the running system at once. Spin adds a rotation about the vertical axis, which changes the angular momentum. Once you let go, that readout holds steady.</p>
 
   <h2>Masses</h2>
   <div id="bodies"></div>
@@ -94,9 +105,10 @@ details b{color:var(--ink);font-weight:600}
 
   <details>
    <summary>How it works</summary>
-   <p><b>Gravity.</b> Every pair feels F = G·mᵢ·mⱼ / r², with G = 1 in natural units. Accelerations are summed over the three pairs.</p>
-   <p><b>Integrator.</b> Velocity Verlet (leapfrog), which is symplectic, so energy errors stay bounded instead of piling up. Each step is η × the shorter of the closest pair's free-fall time and crossing time, so close passes are taken in tiny steps. <b>Step size</b> sets η.</p>
-   <p><b>Energy drift</b> is |E − E₀| / |E₀|: how far total energy has wandered since the start or your last change. It checks the numerics and should stay tiny. Raise the step size to watch it grow.</p>
+   <p><b>Gravity.</b> Every pair feels F = G·mᵢ·mⱼ / r², summed over all pairs: 3 pairs for three bodies, 21 for seven. Moving the <b>Gravity G</b> slider changes the pull right away, so a stronger G drags bodies inward and a weaker one lets them fly apart. On Reset, the starting setups are rescaled by √G so the named orbits still work, just faster or slower.</p>
+   <p><b>Spin.</b> Moving the slider adds a velocity ω × r to every body, a rigid rotation about the vertical axis through the centre of mass. That changes the angular momentum L = Σ m(x·vᵧ − y·vₓ) by ω times the moment of inertia. With no outside torque, L is conserved. Leapfrog conserves it exactly for pairwise central forces, so the readout only moves while you move the slider or a mass. Spin is kept on Reset.</p>
+   <p><b>Integrator.</b> Velocity Verlet (leapfrog), which is symplectic, so energy errors stay bounded instead of piling up. Each step is η × the shortest free-fall or crossing time of any pair, so close passes are taken in tiny steps. <b>Step size</b> sets η.</p>
+   <p><b>Energy drift</b> is |E − E₀| / |E₀|: how far total energy has wandered since the start or your last change. It checks the numerics and should stay tiny.</p>
    <p><b>Softening</b> ε replaces r² with r² + ε². It removes the infinite force at a direct hit, but it changes the physics, so famous orbits stop closing.</p>
    <p>Everything runs in the centre-of-mass frame, so the system never drifts off screen as a whole.</p>
   </details>
@@ -107,33 +119,39 @@ details b{color:var(--ink);font-weight:600}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const G=1,TMAX=2000;
-const COLS=[{n:'Ember',c:[255,122,69]},{n:'Glacier',c:[110,198,255]},{n:'Pearl',c:[240,228,206]}];
+const TMAX=2000;
+const COLS=[{n:'Ember',c:[255,122,69]},{n:'Glacier',c:[110,198,255]},{n:'Pearl',c:[240,228,206]},{n:'Violet',c:[170,140,255]},{n:'Gold',c:[255,206,90]},{n:'Aqua',c:[90,226,214]},{n:'Rose',c:[255,120,170]}];
+const SHAPE={3:'triangle',4:'square',5:'pentagon',6:'hexagon',7:'heptagon'};
 const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const mix=(c,d,f)=>c.map((v,i)=>Math.round(v+(d[i]-v)*f));
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
 
+/* Starting setups. make() returns [mass,[x,y,z],[vx,vy,vz]] rows for G = 1. */
 const PRESETS={
- eight:{label:'Figure-eight',view:1.35,note:'Chenciner and Montgomery (2000): three equal masses chase each other along a single figure-eight curve. It survives small nudges, so try one.',
+ eight:{label:'Figure-eight',only3:true,view:()=>1.35,note:()=>'Chenciner and Montgomery (2000): three equal masses chase each other along a single figure-eight curve. It survives small nudges, so try one.',
   make(){const x=0.97000436,y=-0.24308753,vx=-0.93240737,vy=-0.86473146;return[[1,[x,y,0],[-vx/2,-vy/2,0]],[1,[-x,-y,0],[-vx/2,-vy/2,0]],[1,[0,0,0],[vx,vy,0]]]}},
- butterfly:{label:'Butterfly',view:1.45,note:'Šuvakov and Dmitrašinović (2013), "Butterfly I": a periodic orbit of equal masses with zero angular momentum, repeating about every 6.24 time units.',
+ butterfly:{label:'Butterfly',only3:true,view:()=>1.45,note:()=>'Šuvakov and Dmitrašinović (2013), "Butterfly I": a periodic orbit of equal masses with zero angular momentum, repeating about every 6.24 time units.',
   make(){const p=0.30689,q=0.12551;return[[1,[-1,0,0],[p,q,0]],[1,[1,0,0],[p,q,0]],[1,[0,0,0],[-2*p,-2*q,0]]]}},
- lagrange:{label:'Lagrange triangle',view:1.7,note:'Lagrange (1772): an equilateral triangle that spins as a rigid shape. With equal masses it is unstable. One body starts 0.001% off, and that tiny error grows until the triangle tears apart.',
-  make(){const R=1,v=Math.sqrt(G/(Math.sqrt(3)*R));return[0,1,2].map(k=>{const a=k*2*Math.PI/3+Math.PI/2,e=k?0:1e-5;return[1,[R*Math.cos(a)+e,R*Math.sin(a),0],[-v*Math.sin(a),v*Math.cos(a),0]]})}},
- pyth:{label:'Pythagorean 3&#8209;4&#8209;5',view:4,note:'Burrau (1913): masses 3, 4 and 5 start at rest on the corners of a 3-4-5 right triangle, each opposite the side of its own length. After a run of close passes, two bodies pair up and the third is thrown out.',
+ pyth:{label:'Pythagorean 3&#8209;4&#8209;5',only3:true,view:()=>4,note:()=>'Burrau (1913): masses 3, 4 and 5 start at rest on the corners of a 3-4-5 right triangle, each opposite the side of its own length. After a run of close passes, two bodies pair up and the third is thrown out.',
   make(){return[[3,[1,3,0],[0,0,0]],[4,[-2,-1,0],[0,0,0]],[5,[1,-1,0],[0,0,0]]]}},
- random:{label:'Random 3D',view:2.4,note:'',
-  make(seed){const r=rng(seed),g=()=>r()*2-1;for(let k=0;k<60;k++){const d=COLS.map(()=>[0.5+r()*1.5,[g()*1.3,g()*1.3,g()*0.7],[g()*0.5,g()*0.5,g()*0.35]]);let ok=true;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(Math.hypot(...d[i][1].map((v,n)=>v-d[j][1][n]))<0.6)ok=false;if(ok)return d}return PRESETS.eight.make()}}
+ ring:{label:'Spinning ring',view:()=>1.7,
+  note:n=>n===3?'Lagrange (1772): an equilateral triangle that spins as a rigid shape. With equal masses it is unstable. One body starts 0.001% off, and that tiny error grows until the triangle tears apart.':`${n} equal masses on a regular ${SHAPE[n]} that spins as a rigid shape, the same idea as Lagrange's triangle. With no heavy centre it is unstable. One body starts 0.001% off, and that error grows until the ring breaks up.`,
+  make(n){let S=0;for(let k=1;k<n;k++)S+=1/Math.sin(Math.PI*k/n);const v=Math.sqrt(S/4);return Array.from({length:n},(_,k)=>{const a=k*2*Math.PI/n+Math.PI/2,e=k?0:1e-5;return[1,[Math.cos(a)+e,Math.sin(a),0],[-v*Math.sin(a),v*Math.cos(a),0]]})}},
+ sun:{label:'Sun and planets',view:n=>(0.55+0.42*(n-2))*1.15+0.25,
+  note:n=>`A heavy central body (mass 5) with ${n-1} light planet${n>2?'s':''} (mass 0.2) on near-circular orbits, tilted slightly out of plane. The planets tug on each other, so over long runs their orbits wander. Raise their masses to make them unstable sooner.`,
+  make(n){const r=rng(42),d=[[5,[0,0,0],[0,0,0]]];for(let k=0;k<n-1;k++){const R=0.55+0.42*k,a=k*2.4+r()*0.5,i=(r()-0.5)*0.15,v=Math.sqrt(5/R),ci=Math.cos(i),si=Math.sin(i);d.push([0.2,[R*Math.cos(a),R*Math.sin(a)*ci,R*Math.sin(a)*si],[-v*Math.sin(a),v*Math.cos(a)*ci,v*Math.cos(a)*si]])}return d}},
+ random:{label:'Random 3D',view:n=>2.4*Math.cbrt(n/3),note:()=>'',
+  make(n,seed){const r=rng(seed),g=()=>r()*2-1,s=1.3*Math.cbrt(n/3);let d,min=0.6;for(let k=0;k<80;k++){d=Array.from({length:n},()=>[0.5+r()*1.5,[g()*s,g()*s,g()*s*0.55],[g()*0.5,g()*0.5,g()*0.35]]);let ok=true;for(let i=0;i<n&&ok;i++)for(let j=i+1;j<n;j++)if(Math.hypot(...d[i][1].map((v,m)=>v-d[j][1][m]))<min){ok=false;break}if(ok)break;if(k%10===9)min*=0.85}return d}}
 };
 
-let B=[],t=0,E0=1,eps=0,eta=0.004,speed=1,trailLen=700,run=!reduce,auto=!reduce,grid=true,preset='eight',seed=1,rmin=0,tau=1,rS=0.05,gz=-0.7;
+let B=[],N=3,G=1,spin=0,t=0,E0=1,eps=0,eta=0.004,speed=1,trailLen=700,run=!reduce,auto=!reduce,grid=true,preset='eight',seed=1,rmin=0,tau=1,rS=0.05,gz=-0.7;
 const cam={yaw:-0.5,pitch:0.95,view:1.35,target:1.35};
 
 function recenter(){let M=0;const X=[0,0,0],V=[0,0,0];for(const b of B){M+=b.m;for(let k=0;k<3;k++){X[k]+=b.m*b.x[k];V[k]+=b.m*b.v[k]}}for(const b of B)for(let k=0;k<3;k++){b.x[k]-=X[k]/M;b.v[k]-=V[k]/M}}
 function acc(){
  for(const b of B)b.a[0]=b.a[1]=b.a[2]=0;
- let mn=Infinity,ta=Infinity;const e2=eps*eps;
- for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
+ let mn=Infinity,ta=Infinity;const e2=eps*eps,n=B.length;
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
   const p=B[i],q=B[j],dx=q.x[0]-p.x[0],dy=q.x[1]-p.x[1],dz=q.x[2]-p.x[2];
   const d2=dx*dx+dy*dy+dz*dz,r2=d2+e2+1e-12,r=Math.sqrt(r2),k=G/(r2*r);
   p.a[0]+=q.m*k*dx;p.a[1]+=q.m*k*dy;p.a[2]+=q.m*k*dz;
@@ -150,24 +168,31 @@ function step(h){
  for(const b of B)for(let k=0;k<3;k++)b.v[k]+=b.a[k]*h/2;
 }
 function advance(T){let done=0,n=0;while(done<T&&n<40000){const h=Math.min(eta*tau,T-done,0.02);step(h);done+=h;n++}t+=done}
-function parts(){let K=0,U=0;const e2=eps*eps;for(const b of B)K+=0.5*b.m*(b.v[0]**2+b.v[1]**2+b.v[2]**2);for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const p=B[i],q=B[j];U-=G*p.m*q.m/Math.sqrt((q.x[0]-p.x[0])**2+(q.x[1]-p.x[1])**2+(q.x[2]-p.x[2])**2+e2)}return[K,U]}
+function parts(){let K=0,U=0;const e2=eps*eps,n=B.length;for(const b of B)K+=0.5*b.m*(b.v[0]**2+b.v[1]**2+b.v[2]**2);for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const p=B[i],q=B[j];U-=G*p.m*q.m/Math.sqrt((q.x[0]-p.x[0])**2+(q.x[1]-p.x[1])**2+(q.x[2]-p.x[2])**2+e2)}return[K,U]}
 const energy=()=>{const[K,U]=parts();return K+U};
+const angMom=()=>B.reduce((s,b)=>s+b.m*(b.x[0]*b.v[1]-b.x[1]*b.v[0]),0);
+const addSpin=w=>{for(const b of B){b.v[0]-=w*b.x[1];b.v[1]+=w*b.x[0]}};
 function pushTrail(){for(const b of B){const i=b.th*3;b.tr[i]=b.x[0];b.tr[i+1]=b.x[1];b.tr[i+2]=b.x[2];b.th=(b.th+1)%TMAX;if(b.tn<TMAX)b.tn++}}
 const clearTrails=()=>{for(const b of B){b.th=0;b.tn=0}};
 const rebase=()=>{tau=acc();E0=energy()};
 
 function load(k,s){
+ if(!PRESETS[k]||(PRESETS[k].only3&&N!==3))k='ring';
  preset=k;const p=PRESETS[k];
  if(k==='random')seed=s??((Math.random()*1e6)|0);
- B=p.make(seed).map(([m,x,v],i)=>({m,x:[...x],v:[...v],a:[0,0,0],c:COLS[i].c,n:COLS[i].n,tr:new Float32Array(TMAX*3),th:0,tn:0}));
+ B=p.make(N,seed).map(([m,x,v],i)=>({m,x:[...x],v:[...v],a:[0,0,0],c:COLS[i].c,n:COLS[i].n,tr:new Float32Array(TMAX*3),th:0,tn:0}));
  recenter();
  if(k==='random'){const[K,U]=parts();if(K>0){const f=Math.sqrt(0.35*Math.abs(U)/K);for(const b of B)for(let n=0;n<3;n++)b.v[n]*=f}}
- rS=p.view*0.05/Math.cbrt(B.reduce((a,b)=>a+b.m,0)/3);gz=-p.view*0.55;
- t=0;rebase();cam.target=p.view;
- syncUI();
+ else{const f=Math.sqrt(G);for(const b of B)for(let n=0;n<3;n++)b.v[n]*=f}
+ addSpin(spin);
+ const pv=p.view(N);
+ rS=pv*0.05/Math.cbrt(B.reduce((a,b)=>a+b.m,0)/B.length);gz=-pv*0.55;
+ t=0;rebase();cam.target=pv;
+ renderBodies();syncUI();
 }
+function setN(n){if(n<3||n>7||n===N)return;N=n;load(preset,preset==='random'?seed:undefined)}
 function fit(){let m=0;for(const b of B)m=Math.max(m,Math.hypot(...b.x));cam.target=Math.max(0.4,m*1.25)}
-function nudge(){let s=0;for(const b of B)s+=b.v[0]**2+b.v[1]**2+b.v[2]**2;const a=0.03*Math.sqrt(s/3)+0.005;for(const b of B)for(let k=0;k<3;k++)b.v[k]+=(Math.random()*2-1)*a;recenter();rebase()}
+function nudge(){let s=0;for(const b of B)s+=b.v[0]**2+b.v[1]**2+b.v[2]**2;const a=0.03*Math.sqrt(s/B.length)+0.005;for(const b of B)for(let k=0;k<3;k++)b.v[k]+=(Math.random()*2-1)*a;recenter();rebase()}
 
 /* ---------- rendering ---------- */
 let W=1,H=1,dpr=1,cY=1,sY=0,cP=1,sP=0,D=1,F=1,PX=0,PY=0,PS=1,PZ=0;
@@ -210,23 +235,31 @@ function draw(){
 }
 
 /* ---------- UI ---------- */
+$('count').innerHTML=[3,4,5,6,7].map(n=>`<button data-n="${n}" aria-pressed="false" aria-label="${n} bodies">${n}</button>`).join('');
 $('presets').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button data-k="${k}" aria-pressed="false">${p.label}</button>`).join('');
-$('bodies').innerHTML=COLS.map((c,i)=>`<div class="ctl"><label for="m${i}"><i style="background:rgb(${c.c})"></i>${c.n}</label><input type="range" id="m${i}" min="-1" max="1" step="0.01"><output id="mo${i}"></output></div>`).join('');
-function syncUI(){
- for(const b of $('presets').children)b.setAttribute('aria-pressed',b.dataset.k===preset);
- $('note').textContent=preset==='random'?`Random masses, positions and velocities in 3D (seed ${seed}), with speeds scaled so the system is bound. Most runs end with one body thrown out. Press Random 3D again for a new system.`:PRESETS[preset].note;
- B.forEach((b,i)=>{$('m'+i).value=Math.log10(b.m);$('mo'+i).textContent=b.m.toFixed(2)});
- $('play').textContent=run?'Pause':'Play';
- $('spo').textContent=speed.toFixed(2)+'×';$('tlo').textContent=trailLen;$('eto').textContent=eta.toFixed(3);$('epo').textContent=eps.toFixed(3);
- $('sp').value=Math.log10(speed);$('tl').value=trailLen;$('et').value=Math.log10(eta);$('ep').value=eps;$('ar').checked=auto;$('gd').checked=grid;
+function renderBodies(){
+ $('bodies').innerHTML=B.map((b,i)=>`<div class="ctl"><label for="m${i}"><i style="background:rgb(${b.c})"></i>${b.n}</label><input type="range" id="m${i}" data-i="${i}" min="-1" max="1" step="0.01"><output id="mo${i}"></output></div>`).join('');
 }
-$('presets').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k)load(k)});
-COLS.forEach((c,i)=>$('m'+i).addEventListener('input',e=>{B[i].m=10**+e.target.value;$('mo'+i).textContent=B[i].m.toFixed(2);recenter();clearTrails();rebase()}));
+function syncUI(){
+ for(const b of $('count').children)b.setAttribute('aria-pressed',+b.dataset.n===N);
+ for(const b of $('presets').children){const p=PRESETS[b.dataset.k];b.setAttribute('aria-pressed',b.dataset.k===preset);b.disabled=!!p.only3&&N!==3;b.title=b.disabled?'Only defined for exactly 3 bodies':''}
+ $('note').textContent=preset==='random'?`Random masses, positions and velocities in 3D for ${N} bodies (seed ${seed}), with speeds scaled so the system starts bound. Most runs end with bodies thrown out. Press Random 3D again for a new system.`:PRESETS[preset].note(N);
+ B.forEach((b,i)=>{const s=$('m'+i);if(s){s.value=Math.log10(b.m);$('mo'+i).textContent=b.m.toFixed(2)}});
+ $('play').textContent=run?'Pause':'Play';
+ $('gvo').textContent=G.toFixed(2);$('sno').textContent=(spin>0?'+':'')+spin.toFixed(2);
+ $('spo').textContent=speed.toFixed(2)+'×';$('tlo').textContent=trailLen;$('eto').textContent=eta.toFixed(3);$('epo').textContent=eps.toFixed(3);
+ $('gv').value=Math.log10(G);$('sn').value=spin;$('sp').value=Math.log10(speed);$('tl').value=trailLen;$('et').value=Math.log10(eta);$('ep').value=eps;$('ar').checked=auto;$('gd').checked=grid;
+}
+$('count').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.n;if(n)setN(+n)});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)load(b.dataset.k)});
+$('bodies').addEventListener('input',e=>{const i=+e.target.dataset.i,b=B[i];if(!b)return;b.m=10**+e.target.value;$('mo'+i).textContent=b.m.toFixed(2);recenter();clearTrails();rebase()});
 const toggle=()=>{run=!run;syncUI()};
 $('play').onclick=toggle;
 $('reset').onclick=()=>load(preset,seed);
 $('nudge').onclick=nudge;
 $('fit').onclick=fit;
+$('gv').oninput=e=>{G=10**+e.target.value;rebase();syncUI()};
+$('sn').oninput=e=>{const w=+e.target.value;addSpin(w-spin);spin=w;recenter();rebase();syncUI()};
 $('sp').oninput=e=>{speed=10**+e.target.value;syncUI()};
 $('tl').oninput=e=>{trailLen=+e.target.value;syncUI()};
 $('et').oninput=e=>{eta=10**+e.target.value;syncUI()};
@@ -234,9 +267,11 @@ $('ep').oninput=e=>{eps=+e.target.value;rebase();syncUI()};
 $('ar').onchange=e=>{auto=e.target.checked};
 $('gd').onchange=e=>{grid=e.target.checked};
 document.addEventListener('keydown',e=>{
- if(e.target.matches('input,button,summary,select,textarea'))return;
  const k=e.key.toLowerCase();
+ if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target.matches('button,summary')&&(k===' '||k==='enter'))return;
  if(k===' '){e.preventDefault();toggle()}else if(k==='r')load(preset,seed);else if(k==='n')nudge();else if(k==='f')fit();
+ else if('34567'.includes(k)&&k.length===1)setN(+k);
  else if(k==='arrowleft')cam.yaw+=0.1;else if(k==='arrowright')cam.yaw-=0.1;
  else if(k==='arrowup')cam.pitch=Math.min(1.55,cam.pitch+0.1);else if(k==='arrowdown')cam.pitch=Math.max(-1.55,cam.pitch-0.1);
 });
@@ -262,21 +297,23 @@ function frame(now){
  if(auto)cam.yaw+=dt*0.1;
  cam.view+=(cam.target-cam.view)*Math.min(1,dt*6);
  draw();
- if(now-hudAt>120){hudAt=now;const d=Math.abs((energy()-E0)/E0);$('hT').textContent=t.toFixed(2);const he=$('hE');he.textContent=d<1e-12?'< 1e-12':d.toExponential(1);he.className=d>1e-3?'warn':'';$('hR').textContent=rmin.toFixed(3)}
+ if(now-hudAt>120){hudAt=now;const d=Math.abs((energy()-E0)/E0);$('hT').textContent=t.toFixed(2);const he=$('hE');he.textContent=d<1e-12?'< 1e-12':d.toExponential(1);he.className=d>1e-3?'warn':'';const L=angMom();$('hL').textContent=(Math.abs(L)<5e-5?0:L).toFixed(4);$('hR').textContent=rmin.toFixed(3)}
  requestAnimationFrame(frame);
 }
 
-window.claude?.hot?.snapshot?.(()=>({preset,seed,t,eps,eta,speed,trailLen,auto,grid,run,cam:{yaw:cam.yaw,pitch:cam.pitch,view:cam.target},bodies:B.map(b=>({m:b.m,x:[...b.x],v:[...b.v]}))}));
+window.claude?.hot?.snapshot?.(()=>({n:N,G,spin,preset,seed,t,eps,eta,speed,trailLen,auto,grid,run,cam:{yaw:cam.yaw,pitch:cam.pitch,view:cam.target},bodies:B.map(b=>({m:b.m,x:[...b.x],v:[...b.v]}))}));
 function start(d){
  d=d||{};
  try{
-  if(Array.isArray(d.bodies)&&d.bodies.length===3&&PRESETS[d.preset]){
+  const n=+(d.n??3);
+  if(n>=3&&n<=7&&Array.isArray(d.bodies)&&d.bodies.length===n&&PRESETS[d.preset]){
    ({eps,eta,speed,trailLen,auto,grid,run}={eps,eta,speed,trailLen,auto,grid,run,...d});
+   N=n;G=+(d.G??1);spin=+(d.spin??0);
    load(d.preset,d.seed);
    d.bodies.forEach((s,i)=>{B[i].m=+s.m;B[i].x=s.x.map(Number);B[i].v=s.v.map(Number)});
    t=+d.t||0;rebase();Object.assign(cam,{yaw:d.cam.yaw,pitch:d.cam.pitch,target:d.cam.view,view:d.cam.view});syncUI();
   }else throw 0;
- }catch(_){load('eight');for(let i=0;i<260;i++){advance(1/60);pushTrail()}}
+ }catch(_){N=3;G=1;spin=0;load('eight');for(let i=0;i<260;i++){advance(1/60);pushTrail()}}
  requestAnimationFrame(frame);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
