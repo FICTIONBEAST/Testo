@@ -1,0 +1,11 @@
+parakeet-mlx
+ocrmac
+silero-vad
+torch
+torchaudio
+soundfile
+pillow
+numpy
+sentence-transformers
+scikit-learn
+mcp>=2,<3
