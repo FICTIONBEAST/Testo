@@ -19,7 +19,7 @@ If LLM_MODEL still says `your-model-name`, ask the user for it and wait.
 # Rules
 
 1. Do the steps in order. Run one command at a time and read its output before the next.
-2. Copy commands exactly. Only replace the setting names VIDEOS, LLM_URL, LLM_MODEL and VISION_MODEL with their values.
+2. Copy commands exactly, but replace each `{{NAME}}` with its value from Settings. Example: `{{VIDEOS}}` becomes `./videos_test`. Change nothing else.
 3. Always use `.venv/bin/python`. Do not rely on an activated environment.
 4. Never delete or move the user's videos or the `repo` folder.
 5. Never edit `vidrepo.py` unless the user agrees. If it crashes, show the last 15 lines of output, name the line that failed, suggest one small fix, and wait.
@@ -32,7 +32,7 @@ If LLM_MODEL still says `your-model-name`, ask the user for it and wait.
 ## Step 1: Check the files
 
 ```bash
-ls vidrepo.py && find VIDEOS -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.mkv' -o -iname '*.webm' \) | wc -l
+ls vidrepo.py && find {{VIDEOS}} -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.mkv' -o -iname '*.webm' \) | wc -l
 ```
 
 Pass: `vidrepo.py` is listed and the count is 5 to 10.
@@ -59,13 +59,13 @@ Pass: the last line is `imports ok`.
 If VISION_MODEL is `none`:
 
 ```bash
-.venv/bin/python vidrepo.py extract VIDEOS
+.venv/bin/python vidrepo.py extract {{VIDEOS}}
 ```
 
 Otherwise:
 
 ```bash
-LLM_URL=LLM_URL VISION_MODEL=VISION_MODEL .venv/bin/python vidrepo.py extract VIDEOS
+LLM_URL={{LLM_URL}} VISION_MODEL={{VISION_MODEL}} .venv/bin/python vidrepo.py extract {{VIDEOS}}
 ```
 
 The first run downloads a speech model and can be slow. If your terminal tool times out, run the same command again. It continues where it stopped.
@@ -85,7 +85,7 @@ Write down any video with errors and any video with no `speech` rows. No speech 
 ## Step 5: Check the model server
 
 ```bash
-curl -s LLM_URL/models
+curl -s {{LLM_URL}}/models
 ```
 
 Pass: the output contains LLM_MODEL. If not, stop and ask the user to start the server or correct the name.
@@ -94,7 +94,7 @@ Also ask the user to confirm that the model's context length is at least 32768. 
 ## Step 6: Write the guides
 
 ```bash
-LLM_URL=LLM_URL LLM_MODEL=LLM_MODEL .venv/bin/python vidrepo.py guides
+LLM_URL={{LLM_URL}} LLM_MODEL={{LLM_MODEL}} .venv/bin/python vidrepo.py guides
 ```
 
 Pass: at least one line starts with `Guide:` and the last line starts with `Open`.
